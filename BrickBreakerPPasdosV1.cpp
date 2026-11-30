@@ -103,27 +103,56 @@ bool checkBrickCollision() {
     return remainingBricks == 0;
 }
 int main() {
-    initNcurses(); // 1. Siapkan layar
-    initBricks();  // 2. Susun data balok
+    initNcurses();
+    initBricks();
+    resetBall();
 
-    while (isRunning) { // 3. Ulangi terus selama game berjalan:
+    bool isWin = false;
+    int frameCount = 0;
+
+    while (isRunning) {
         int ch = getch();
         if (ch != ERR) {
-            flushinp();
-            if (ch == 'q' || ch == 'Q') isRunning = false; // Tekan Q untuk keluar
-            updatePaddle(ch); // Gerakkan pemukul sesuai tombol
+            flushinp(); // Buang antrean tombol berlebih agar tidak delay
+            if (ch == 'q' || ch == 'Q') {
+                break;
+            }
+            updatePaddle(ch);
         }
-        updateBall();          // Panggil logika bola (belum aktif)
-        checkBrickCollision(); // Panggil logika tabrakan (belum aktif)
 
-        erase();           // Bersihkan gambar lama secara halus
-        drawArenaAndUI();  // Gambar ulang arena & pemukul
-        drawBricks();      // Gambar ulang balok
-        drawBall();        // Gambar ulang bola
-        refresh();         // Tampilkan hasil gambar baru ke layar
-        napms(25);         // Jeda 25 milidetik (kecepatan ~40 gambar per detik)
+        // Bola bergerak setiap 3 frame agar kontrol paddle tetap responsif
+        if (frameCount % 3 == 0) {
+            updateBall();
+            if (checkBrickCollision()) {
+                isWin = true;
+                isRunning = false;
+            }
+        }
+
+        // Gunakan erase() alih-alih clear() untuk menghilangkan flicker di Windows
+        erase();
+        drawArenaAndUI();
+        drawBricks();
+        drawBall();
+        refresh();
+
+        frameCount++;
+        napms(25); // 25ms per frame (~40 FPS) bawaan ncurses
     }
 
-    endwin(); // Kembalikan layar terminal ke mode normal saat selesai
+    // Layar Akhir Sederhana
+    nodelay(stdscr, FALSE);
+    erase();
+    if (isWin) {
+        mvprintw(HEIGHT / 2, WIDTH / 2 - 8, "SELAMAT! KAMU MENANG!");
+    } else {
+        mvprintw(HEIGHT / 2, WIDTH / 2 - 5, "GAME OVER!");
+    }
+    mvprintw(HEIGHT / 2 + 1, WIDTH / 2 - 8, "Skor Akhir: %d", score);
+    mvprintw(HEIGHT / 2 + 3, WIDTH / 2 - 13, "Tekan tombol apa saja untuk keluar...");
+    refresh();
+    getch();
+
+    endwin();
     return 0;
 }
