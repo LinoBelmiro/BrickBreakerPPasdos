@@ -9,12 +9,15 @@ int score = 0;             // Penyimpan nilai skor (masih 0)
 int lives = 5;             // Penyimpan sisa nyawa pemain (awal 5)
 bool isRunning = true;     // true = game jalan, false = berhenti
 
-int paddleX = WIDTH / 2 - 4; // Posisi horizontal pemukul (di tengah layar)
+int paddleX = WIDTH / 2 - 4;    // Posisi horizontal pemukul (di tengah layar)
 const int paddleY = HEIGHT - 2; // Posisi vertikal pemukul (baris ke-20, dekat bawah)
-const int paddleWidth = 8;   // Panjang papan pemukul (8 karakter)
+const int paddleWidth = 8;      // Panjang papan pemukul (8 karakter)
 
 int ballX = WIDTH / 2;     // Posisi horizontal bola (di tengah)
 int ballY = paddleY - 1;   // Posisi vertikal bola (1 baris di atas pemukul)
+int ballDirX = 1;          // Arah gerak bola horizontal (1 = kanan, -1 = kiri)
+int ballDirY = -1;         // Arah gerak bola vertikal (-1 = atas, 1 = bawah)
+
 int bricks[BRICK_ROWS][BRICK_COLS]; // Tabel data 4x8 untuk menyimpan status balok
 
 void initNcurses() {
@@ -38,7 +41,7 @@ void drawArenaAndUI() {
         mvaddch(paddleY, paddleX + i, '='); // Gambar pemukul sepanjang 8 simbol '='
     }
     mvprintw(HEIGHT + 1, 1, "SKOR: %d | NYAWA: %d | [A/D] Gerak | [Q] Keluar", score, lives);
-    mvprintw(HEIGHT + 2, 1, "STATUS: Progress 1 (Prototipe Tampilan & Paddle)");
+    mvprintw(HEIGHT + 2, 1, "STATUS: Presentasi Build");
 }
 
 void updatePaddle(int ch) {
@@ -50,7 +53,6 @@ void updatePaddle(int ch) {
         if (paddleX + paddleWidth > WIDTH) paddleX = WIDTH - paddleWidth;
     }
 }
-
 void resetBall() {
     ballX = WIDTH / 2;
     ballY = paddleY - 1;
@@ -63,11 +65,10 @@ void drawBall() {
 }
 
 void updateBall() {
-    // 1. Geser posisi bola sesuai arah gerak saat ini
     ballX += ballDirX;
     ballY += ballDirY;
 
-    // 2. Pantulan dinding kiri & kanan
+    // Pantulan dinding kiri & kanan
     if (ballX <= 1) {
         ballX = 1;
         ballDirX = -ballDirX;
@@ -76,18 +77,18 @@ void updateBall() {
         ballDirX = -ballDirX;
     }
 
-    // 3. Pantulan dinding atas
+    // Pantulan dinding atas
     if (ballY <= 1) {
         ballY = 1;
         ballDirY = -ballDirY;
     }
 
-    // 4. Pantulan saat bola menyentuh papan pemukul (Paddle)
+    // Pantulan saat mengenai Paddle
     if (ballY == paddleY - 1 && ballX >= paddleX && ballX < paddleX + paddleWidth) {
         ballDirY = -ballDirY;
     }
 
-    // 5. Bola jatuh melewati batas bawah (nyawa berkurang)
+    // Bola jatuh melewati batas bawah (nyawa berkurang)
     if (ballY >= HEIGHT - 1) {
         lives--;
         if (lives > 0) {
@@ -96,12 +97,6 @@ void updateBall() {
             isRunning = false;
         }
     }
-}
-// TODO (Anggota 2):
-// 1. Buat bola bergerak otomatis menggunakan ballDirX dan ballDirY
-// 2. Tambahkan logika pantulan jika mengenai dinding kiri, kanan, dan atas
-// 3. Tambahkan logika pantulan jika mengenai paddle
-// 4. Kurangi lives jika bola jatuh melewati batas bawah arena
 }
 void initBricks() {
     for (int r = 0; r < BRICK_ROWS; r++) {
@@ -121,9 +116,6 @@ void drawBricks() {
     }
 }
 
-void checkBrickCollision() {
-    // TODO (Anggota 3): Ubah nilai balok dari 1 menjadi 0 jika tertabrak bola & tambah skor
-}
 bool checkBrickCollision() {
     int remainingBricks = 0;
 
@@ -147,6 +139,10 @@ bool checkBrickCollision() {
 
     return remainingBricks == 0;
 }
+
+// ==========================================
+// GAME LOOP UTAMA
+// ==========================================
 int main() {
     initNcurses();
     initBricks();
