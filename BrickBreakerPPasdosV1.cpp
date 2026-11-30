@@ -51,7 +51,52 @@ void updatePaddle(int ch) {
     }
 }
 
+void resetBall() {
+    ballX = WIDTH / 2;
+    ballY = paddleY - 1;
+    ballDirX = 1;
+    ballDirY = -1;
+}
 
+void drawBall() {
+    mvaddch(ballY, ballX, 'O');
+}
+
+void updateBall() {
+    // 1. Geser posisi bola sesuai arah gerak saat ini
+    ballX += ballDirX;
+    ballY += ballDirY;
+
+    // 2. Pantulan dinding kiri & kanan
+    if (ballX <= 1) {
+        ballX = 1;
+        ballDirX = -ballDirX;
+    } else if (ballX >= WIDTH - 1) {
+        ballX = WIDTH - 1;
+        ballDirX = -ballDirX;
+    }
+
+    // 3. Pantulan dinding atas
+    if (ballY <= 1) {
+        ballY = 1;
+        ballDirY = -ballDirY;
+    }
+
+    // 4. Pantulan saat bola menyentuh papan pemukul (Paddle)
+    if (ballY == paddleY - 1 && ballX >= paddleX && ballX < paddleX + paddleWidth) {
+        ballDirY = -ballDirY;
+    }
+
+    // 5. Bola jatuh melewati batas bawah (nyawa berkurang)
+    if (ballY >= HEIGHT - 1) {
+        lives--;
+        if (lives > 0) {
+            resetBall();
+        } else {
+            isRunning = false;
+        }
+    }
+}
 // TODO (Anggota 2):
 // 1. Buat bola bergerak otomatis menggunakan ballDirX dan ballDirY
 // 2. Tambahkan logika pantulan jika mengenai dinding kiri, kanan, dan atas
