@@ -51,10 +51,7 @@ void updatePaddle(int ch) {
     }
 }
 
-void drawBall() {
-mvaddch(ballY, ballX, 'O'); // Menggambar huruf 'O' sebagai bola di layar
-}
-void updateBall() {
+
 // TODO (Anggota 2):
 // 1. Buat bola bergerak otomatis menggunakan ballDirX dan ballDirY
 // 2. Tambahkan logika pantulan jika mengenai dinding kiri, kanan, dan atas
@@ -82,7 +79,29 @@ void drawBricks() {
 void checkBrickCollision() {
     // TODO (Anggota 3): Ubah nilai balok dari 1 menjadi 0 jika tertabrak bola & tambah skor
 }
+bool checkBrickCollision() {
+    int remainingBricks = 0;
 
+    for (int r = 0; r < BRICK_ROWS; r++) {
+        for (int c = 0; c < BRICK_COLS; c++) {
+            if (bricks[r][c] == 1) {
+                remainingBricks++;
+                int brickStartX = 3 + (c * 6);
+                int brickEndX = brickStartX + 4;
+                int brickY = 2 + r;
+
+                if (ballY == brickY && ballX >= brickStartX && ballX <= brickEndX) {
+                    bricks[r][c] = 0;
+                    ballDirY = -ballDirY;
+                    score += 10;
+                    remainingBricks--;
+                }
+            }
+        }
+    }
+
+    return remainingBricks == 0;
+}
 int main() {
     initNcurses(); // 1. Siapkan layar
     initBricks();  // 2. Susun data balok
