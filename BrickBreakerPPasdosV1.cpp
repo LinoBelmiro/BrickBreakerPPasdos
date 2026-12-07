@@ -31,7 +31,9 @@ int ballDirY = -1;
 // Data Brick / Balok (Leo)
 int bricks[BRICK_ROWS][BRICK_COLS];
 
+// ==========================================
 // Bagian Lino
+// ==========================================
 void initNcurses() {
     initscr();
     noecho();
@@ -49,7 +51,7 @@ void initNcurses() {
         init_pair(4, COLOR_RED, -1);     // Balok baris 1
         init_pair(5, COLOR_MAGENTA, -1); // Balok baris 2
         init_pair(6, COLOR_BLUE, -1);    // Balok baris 3
-        init_pair(7, COLOR_CYAN, -1);    // Balok baris 4
+        init_pair(7, COLOR_WHITE, -1);   // Balok baris 4
     }
 }
 
@@ -57,10 +59,10 @@ void drawBoxBorder(int top, int left, int bottom, int right) {
     attron(COLOR_PAIR(1) | A_BOLD);
 
     // Sudut bingkai
-    mvaddch(top, left, ACS_ULCORNER);     // ┌
-    mvaddch(top, right, ACS_URCORNER);    // ┐
-    mvaddch(bottom, left, ACS_LLCORNER);  // └
-    mvaddch(bottom, right, ACS_LRCORNER); // ┘
+    mvaddch(top, left, ACS_ULCORNER);
+    mvaddch(top, right, ACS_URCORNER);
+    mvaddch(bottom, left, ACS_LLCORNER);
+    mvaddch(bottom, right, ACS_LRCORNER);
 
     // Garis horizontal atas & bawah
     mvhline(top, left + 1, ACS_HLINE, right - left - 1);
@@ -136,7 +138,6 @@ void showDifficultyMenu() {
 }
 
 void drawArenaAndUI() {
-    // Gambar batas pinggiran halus menggunakan garis box-drawing
     drawBoxBorder(0, 0, HEIGHT, WIDTH);
 
     // Gambar Paddle dengan penanda zona tengah ('-') agar mudah dibidik
@@ -159,7 +160,6 @@ void drawArenaAndUI() {
 }
 
 void updatePaddle(int ch) {
-    // Geser 1 kolom per langkah pada 60 FPS agar gerakan halus & presisi
     if ((ch == KEY_LEFT || ch == 'a' || ch == 'A') && paddleX > 1) {
         paddleX--;
     } else if ((ch == KEY_RIGHT || ch == 'd' || ch == 'D') && paddleX + paddleWidth < WIDTH) {
@@ -167,7 +167,9 @@ void updatePaddle(int ch) {
     }
 }
 
-//Bagian 2 : Andra
+// ==========================================
+// Bagian Andra
+// ==========================================
 void resetBall() {
     ballX = paddleX + (paddleWidth / 2);
     ballY = paddleY - 1;
@@ -207,11 +209,11 @@ void updateBall() {
         int sideZone = paddleWidth / 3;
 
         if (hitOffset < sideZone) {
-            ballDirX = -1; // Kena bagian kiri paddle -> pantul serong kiri
+            ballDirX = -1; // Pantul serong kiri
         } else if (hitOffset >= paddleWidth - sideZone) {
-            ballDirX = 1;  // Kena bagian kanan paddle -> pantul serong kanan
+            ballDirX = 1;  // Pantul serong kanan
         } else {
-            ballDirX = 0;  // Kena bagian tengah paddle -> pantul lurus ke atas
+            ballDirX = 0;  // Pantul lurus ke atas
         }
     }
 
@@ -225,55 +227,14 @@ void updateBall() {
         }
     }
 }
-// Bagian : Leo
-void initBricks() {
-    for (int r = 0; r < BRICK_ROWS; r++) {
-        for (int c = 0; c < BRICK_COLS; c++) {
-            bricks[r][c] = 1; // Isi semua 32 kotak dengan angka 1 (artinya balok masih utuh)
-        }
-    }
-}
 
-void drawBricks() {
-    for (int r = 0; r < BRICK_ROWS; r++) {
-        for (int c = 0; c < BRICK_COLS; c++) {
-            if (bricks[r][c] == 1) { // Jika balok bernilai 1, gambar '[===]' di layar
-                mvprintw(2 + r, 3 + (c * 6), "[===]");
-            }
-        }
-    }
-}
-
-bool checkBrickCollision() {
-    int remainingBricks = 0;
-
-    for (int r = 0; r < BRICK_ROWS; r++) {
-        for (int c = 0; c < BRICK_COLS; c++) {
-            if (bricks[r][c] == 1) {
-                remainingBricks++;
-                int brickStartX = 3 + (c * 6);
-                int brickEndX = brickStartX + 4;
-                int brickY = 2 + r;
-
-                if (ballY == brickY && ballX >= brickStartX && ballX <= brickEndX) {
-                    bricks[r][c] = 0;
-                    ballDirY = -ballDirY;
-                    score += 10;
-                    remainingBricks--;
-                }
-            }
-        }
-    }
-
-    return remainingBricks == 0;
-}
 // ==========================================
-// GAME LOOP UTAMA
+// Bagian Leo
 // ==========================================
 void initBricks() {
     for (int r = 0; r < BRICK_ROWS; r++) {
         for (int c = 0; c < BRICK_COLS; c++) {
-            bricks[r][c] = 1;
+            bricks[r][c] = 1; // 1 = balok masih utuh
         }
     }
 }
@@ -293,22 +254,24 @@ void drawBricks() {
 
 bool checkBrickCollision() {
     int remainingBricks = 0;
+    bool hit = false; // Hanya satu balok yang boleh kena per langkah
 
     for (int r = 0; r < BRICK_ROWS; r++) {
         for (int c = 0; c < BRICK_COLS; c++) {
-            if (bricks[r][c] == 1) {
-                remainingBricks++;
-                int brickStartX = 3 + (c * 6);
-                int brickEndX = brickStartX + 4;
-                int brickY = 2 + r;
+            if (bricks[r][c] != 1) continue;
 
-                if (ballY == brickY && ballX >= brickStartX && ballX <= brickEndX) {
-                    bricks[r][c] = 0;
-                    ballDirY = -ballDirY;
-                    score += 10 * difficulty; // Skor lebih besar di level sulit
-                    remainingBricks--;
-                }
+            int brickStartX = 3 + (c * 6);
+            int brickEndX = brickStartX + 4;
+            int brickY = 2 + r;
+
+            if (!hit && ballY == brickY && ballX >= brickStartX && ballX <= brickEndX) {
+                bricks[r][c] = 0;
+                ballDirY = -ballDirY;
+                score += 10 * difficulty; // Skor lebih besar di level sulit
+                hit = true;
+                continue; // Balok ini sudah hancur, jangan dihitung sebagai sisa
             }
+            remainingBricks++;
         }
     }
 
@@ -334,20 +297,20 @@ int main() {
     int frameCount = 0;
 
     while (isRunning) {
-        // Baca seluruh antrean tombol tanpa membuang input agar kontrol super responsif
+        // Baca seluruh antrean tombol agar kontrol responsif
         int ch;
         while ((ch = getch()) != ERR) {
             if (ch == 'q' || ch == 'Q') {
                 isRunning = false;
                 break;
             } else if (ch == '1' || ch == '2' || ch == '3') {
-                applyDifficulty(ch - '0', false); // Ubah kesulitan langsung saat main
+                applyDifficulty(ch - '0', false); // Ubah kesulitan saat main
             } else {
                 updatePaddle(ch);
             }
         }
 
-        // Kecepatan bola mengikuti tingkat kesulitan yang dipilih
+        // Kecepatan bola mengikuti tingkat kesulitan
         if (frameCount % ballStepInterval == 0) {
             updateBall();
             if (checkBrickCollision()) {
@@ -363,10 +326,10 @@ int main() {
         refresh();
 
         frameCount++;
-        napms(16); // ~60 FPS agar gerakan paddle mulus dan responsif
+        napms(16); // ~60 FPS
     }
 
-    // Layar Akhir (bersihkan sisa antrean tombol gerakan agar tidak langsung tertutup)
+    // Layar akhir (bersihkan sisa antrean tombol)
     nodelay(stdscr, FALSE);
     flushinp();
     napms(400);
