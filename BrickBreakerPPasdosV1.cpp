@@ -169,14 +169,16 @@ void updatePaddle(int ch) {
 
 //Bagian 2 : Andra
 void resetBall() {
-    ballX = WIDTH / 2;
+    ballX = paddleX + (paddleWidth / 2);
     ballY = paddleY - 1;
-    ballDirX = 1;
+    ballDirX = 0;  // Mulai lurus ke atas agar mudah dikontrol
     ballDirY = -1;
 }
 
 void drawBall() {
+    attron(COLOR_PAIR(3) | A_BOLD);
     mvaddch(ballY, ballX, 'O');
+    attroff(COLOR_PAIR(3) | A_BOLD);
 }
 
 void updateBall() {
@@ -198,9 +200,19 @@ void updateBall() {
         ballDirY = -ballDirY;
     }
 
-    // Pantulan saat mengenai Paddle
+    // Pantulan saat mengenai Paddle (3 zona: kiri, tengah lurus, kanan)
     if (ballY == paddleY - 1 && ballX >= paddleX && ballX < paddleX + paddleWidth) {
-        ballDirY = -ballDirY;
+        ballDirY = -1;
+        int hitOffset = ballX - paddleX;
+        int sideZone = paddleWidth / 3;
+
+        if (hitOffset < sideZone) {
+            ballDirX = -1; // Kena bagian kiri paddle -> pantul serong kiri
+        } else if (hitOffset >= paddleWidth - sideZone) {
+            ballDirX = 1;  // Kena bagian kanan paddle -> pantul serong kanan
+        } else {
+            ballDirX = 0;  // Kena bagian tengah paddle -> pantul lurus ke atas
+        }
     }
 
     // Bola jatuh melewati batas bawah (nyawa berkurang)
