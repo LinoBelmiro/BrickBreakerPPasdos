@@ -270,8 +270,63 @@ bool checkBrickCollision() {
 // ==========================================
 // GAME LOOP UTAMA
 // ==========================================
+void initBricks() {
+    for (int r = 0; r < BRICK_ROWS; r++) {
+        for (int c = 0; c < BRICK_COLS; c++) {
+            bricks[r][c] = 1;
+        }
+    }
+}
+
+void drawBricks() {
+    for (int r = 0; r < BRICK_ROWS; r++) {
+        int colorPair = 4 + (r % 4); // Warna berbeda tiap baris balok
+        attron(COLOR_PAIR(colorPair) | A_BOLD);
+        for (int c = 0; c < BRICK_COLS; c++) {
+            if (bricks[r][c] == 1) {
+                mvprintw(2 + r, 3 + (c * 6), "[===]");
+            }
+        }
+        attroff(COLOR_PAIR(colorPair) | A_BOLD);
+    }
+}
+
+bool checkBrickCollision() {
+    int remainingBricks = 0;
+
+    for (int r = 0; r < BRICK_ROWS; r++) {
+        for (int c = 0; c < BRICK_COLS; c++) {
+            if (bricks[r][c] == 1) {
+                remainingBricks++;
+                int brickStartX = 3 + (c * 6);
+                int brickEndX = brickStartX + 4;
+                int brickY = 2 + r;
+
+                if (ballY == brickY && ballX >= brickStartX && ballX <= brickEndX) {
+                    bricks[r][c] = 0;
+                    ballDirY = -ballDirY;
+                    score += 10 * difficulty; // Skor lebih besar di level sulit
+                    remainingBricks--;
+                }
+            }
+        }
+    }
+
+    return remainingBricks == 0;
+}
+
+// ==========================================
+// GAME LOOP UTAMA
+// ==========================================
 int main() {
     initNcurses();
+    showDifficultyMenu();
+
+    if (!isRunning) {
+        endwin();
+        return 0;
+    }
+
     initBricks();
     resetBall();
 
@@ -279,17 +334,21 @@ int main() {
     int frameCount = 0;
 
     while (isRunning) {
-        int ch = getch();
-        if (ch != ERR) {
-            flushinp(); // Buang antrean tombol berlebih agar tidak delay
+        // Baca seluruh antrean tombol tanpa membuang input agar kontrol super responsif
+        int ch;
+        while ((ch = getch()) != ERR) {
             if (ch == 'q' || ch == 'Q') {
+                isRunning = false;
                 break;
+            } else if (ch == '1' || ch == '2' || ch == '3') {
+                applyDifficulty(ch - '0', false); // Ubah kesulitan langsung saat main
+            } else {
+                updatePaddle(ch);
             }
-            updatePaddle(ch);
         }
 
-        // Bola bergerak setiap 3 frame agar kontrol paddle tetap responsif
-        if (frameCount % 3 == 0) {
+        // Kecepatan bola mengikuti tingkat kesulitan yang dipilih
+        if (frameCount % ballStepInterval == 0) {
             updateBall();
             if (checkBrickCollision()) {
                 isWin = true;
@@ -297,7 +356,6 @@ int main() {
             }
         }
 
-        // Gunakan erase() alih-alih clear() untuk menghilangkan flicker di Windows
         erase();
         drawArenaAndUI();
         drawBricks();
@@ -305,21 +363,35 @@ int main() {
         refresh();
 
         frameCount++;
-        napms(25); // 25ms per frame (~40 FPS) bawaan ncurses
+        napms(16); // ~60 FPS agar gerakan paddle mulus dan responsif
     }
 
-    // Layar Akhir Sederhana
+    // Layar Akhir (bersihkan sisa antrean tombol gerakan agar tidak langsung tertutup)
     nodelay(stdscr, FALSE);
+    flushinp();
+    napms(400);
+    flushinp();
+
     erase();
+    drawBoxBorder(6, 5, 16, 45);
+    attron(A_BOLD);
     if (isWin) {
-        mvprintw(HEIGHT / 2, WIDTH / 2 - 8, "SELAMAT! KAMU MENANG!");
+        mvprintw(8, 15, "SELAMAT! KAMU MENANG!");
     } else {
-        mvprintw(HEIGHT / 2, WIDTH / 2 - 5, "GAME OVER!");
+        mvprintw(8, 20, "GAME OVER!");
     }
-    mvprintw(HEIGHT / 2 + 1, WIDTH / 2 - 8, "Skor Akhir: %d", score);
-    mvprintw(HEIGHT / 2 + 3, WIDTH / 2 - 13, "Tekan tombol apa saja untuk keluar...");
+    attroff(A_BOLD);
+    mvprintw(10, 16, "Skor Akhir : %d", score);
+    mvprintw(11, 16, "Level      : %s", difficultyName.c_str());
+    mvprintw(13, 8, "Tekan [ENTER] atau [Q] untuk keluar");
     refresh();
-    getch();
+
+    while (true) {
+        int exitCh = getch();
+        if (exitCh == '\n' || exitCh == '\r' || exitCh == KEY_ENTER || exitCh == 'q' || exitCh == 'Q') {
+            break;
+        }
+    }
 
     endwin();
     return 0;
