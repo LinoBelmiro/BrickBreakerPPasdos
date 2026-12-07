@@ -267,7 +267,6 @@ bool checkBrickCollision() {
 
     return remainingBricks == 0;
 }
-
 // ==========================================
 // GAME LOOP UTAMA
 // ==========================================
